@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vector Remote Connect case study</title>
+<meta name="claude:search" content="A one-page engineering case study of Vector Remote Connect, an Angular web portal for monitoring and remotely starting or stopping locomotives. It pairs product screenshots with an architecture diagram (UI, facade, NgRx, REST and WebSocket), the remote start flow and key engineering decisions. Dark navy and teal, like a product portfolio page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b22);--ink:light-dark(#12142e,#e9ebf5);--soft:light-dark(#4a4f6a,#a9aec6);--line:light-dark(#dfe1ea,#262a4a);--panel:light-dark(#f4f5f9,#13153a);--deep:#0d0e2c;--teal:#00a6a0;--tealtxt:light-dark(#007a76,#3fd1cb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3.2vw,34px);font-weight:700}
+h3{font-size:19px;font-weight:700}
+p{margin:0 0 1em;max-width:68ch}
+img{max-width:100%;height:auto;display:block;border-radius:10px}
+a{color:var(--tealtxt)}
+.band{padding-block:clamp(32px,5vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:var(--deep);color:#eef0fa}
+.hero .lede{font-size:clamp(17px,1.8vw,20px);color:#c5c9e0;max-width:60ch}
+.hero .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero img{box-shadow:0 20px 50px rgba(0,0,0,.45);border:1px solid #2b2f5a}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0;padding:0;list-style:none}
+.chips li{border:1px solid #3a3f6e;border-radius:999px;padding:4px 12px;font-size:14px;color:#dfe2f3}
+.chips li.k{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin-top:28px;background:#2a2e58;border-radius:10px;overflow:hidden}
+.facts div{background:#14163d;padding:14px 16px}.facts div:last-child{grid-column:1/-1}
+.facts b{display:block;font-family:"Red Hat Display";font-size:15px;color:#fff}
+.facts span{font-size:14px;color:#aeb3d2}
+nav.scroll{display:flex;gap:6px;white-space:nowrap;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:15px;padding:8px 12px;border-radius:8px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--panel);outline:2px solid var(--teal)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
+.alt{background:var(--panel)}
+ul.tick{padding:0;margin:0;list-style:none}
+ul.tick li{padding:8px 0 8px 22px;border-bottom:1px solid var(--line);position:relative}
+ul.tick li::before{content:"";position:absolute;left:2px;top:17px;width:9px;height:9px;border-radius:50%;background:var(--teal)}
+.goal{font-family:"Red Hat Display";font-size:clamp(20px,2.4vw,26px);line-height:1.3;border-left:4px solid var(--teal);padding-left:18px;margin:8px 0 0}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:20px}
+.mod{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:20px}
+.alt .mod{background:var(--bg)}
+.mod p{color:var(--soft);margin:0 0 .6em}
+.mod ul{margin:0;padding-left:18px}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--soft);margin-top:10px}
+.shot{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,3vw,40px);align-items:start;margin-top:28px}
+.shot img{border:1px solid var(--line)}
+dl{margin:0}
+dt{font-weight:600;margin-top:12px}
+dd{margin:2px 0 0;color:var(--soft)}
+.badge{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.wrap{overflow-x:auto}
+svg.arch{width:100%;max-width:900px;height:auto;display:block;margin:12px auto 0;color:var(--ink);font-family:"Red Hat Text",sans-serif}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin-top:20px;counter-reset:s}
+.steps div{padding:16px 16px 16px 0;border-top:4px solid var(--line);position:relative}
+.steps div.ws{border-top-color:var(--teal)}
+.steps b{display:block;font-family:"Red Hat Display";font-size:16px}
+.steps span{font-size:14.5px;color:var(--soft);display:block;padding-right:8px}
+table{border-collapse:collapse;width:100%;margin-top:16px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Red Hat Display";font-size:15px}
+td:first-child{font-weight:600;white-space:nowrap}
+.pitch{background:var(--deep);color:#eef0fa}
+.pitch blockquote{margin:0;font-family:"Red Hat Display";font-size:clamp(19px,2.2vw,24px);line-height:1.45;max-width:62ch}
+.pitch .note{color:#aeb3d2;font-size:14px;margin-top:18px}
+.legend{font-size:14px;color:var(--soft);margin-top:8px}
+@media(max-width:800px){.hero .grid,.two,.shot{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="in grid">
+    <div>
+      <h1>Vector Remote Connect</h1>
+      <p class="lede">An Angular web portal for Siemens that lets rail operators monitor a fleet of locomotives in real time and start or stop them remotely, from one screen.</p>
+      <ul class="chips">
+        <li class="k">Angular (standalone)</li><li class="k">NgRx</li><li class="k">WebSocket</li>
+        <li>REST APIs</li><li>Facade pattern</li><li>OpenStreetMap / Google Maps</li>
+      </ul>
+      <div class="facts">
+        <div><b>Users</b><span>Rail fleet operators</span></div>
+        <div><b>Core job</b><span>Monitor and remotely control locomotives</span></div>
+        <div><b>Focus of this study</b><span>Frontend architecture and engineering decisions</span></div>
+      </div>
+    </div>
+    <figure>
+      <img src="image.png" width="1600" height="637" alt="Vehicles page: sidebar with Home, Vehicles and Administration; a searchable list of locomotives with status badges; and an empty detail panel saying No vehicle selected.">
+    </figure>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#problem">Problem</a><a href="#modules">Modules</a><a href="#screens">Screens</a><a href="#remote">Remote start/stop</a><a href="#architecture">Architecture</a><a href="#decisions">Decisions</a><a href="#pitch">Pitch</a>
+</nav>
+
+<section class="band" id="problem">
+  <div class="in two">
+    <div>
+      <h2>Operators were juggling too many systems</h2>
+      <p>Before the portal, running a locomotive fleet meant switching between separate tools for each part of the job:</p>
+      <ul class="tick">
+        <li>Vehicle status monitoring</li><li>Diagnostics</li><li>Crew communication</li>
+        <li>Notes and operational information</li><li>Remote command execution</li><li>Location and vehicle configuration</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What that cost</h3>
+      <ul class="tick">
+        <li>Constant context switching</li><li>Slower operational decisions</li>
+        <li>Limited real-time visibility</li><li>Inconsistent user experiences</li>
+      </ul>
+      <p class="goal">Goal: one unified, real-time platform that speeds up operational decisions, on a frontend that stays scalable and maintainable.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="modules">
+  <div class="in">
+    <h2>Two main modules, one detail workflow</h2>
+    <p>The portal is organised by feature, and each module is its own route and NgRx feature slice.</p>
+    <div class="mods">
+      <div class="mod">
+        <h3>Home</h3>
+        <p>Fleet overview at a glance.</p>
+        <ul><li>List of vehicles alongside a map</li><li>Map provider is configurable: OpenStreetMap or Google Maps</li><li>Online, offline and alert states visible across the fleet</li></ul>
+      </div>
+      <div class="mod">
+        <h3>Vehicles</h3>
+        <p>Master–detail workspace for one locomotive at a time.</p>
+        <ul><li>Searchable, filterable vehicle list</li><li>Detail tabs: Status, Consumables, Location, Vehicle configuration</li><li>Notes and crew messages</li><li>Remote start and remote stop</li></ul>
+      </div>
+      <div class="mod">
+        <h3>Authentication and user management</h3>
+        <p>Cross-cutting, loaded before any module.</p>
+        <ul><li>Secure login and session initialisation</li><li>Role-aware access</li><li>Central profile and settings state (an Administration area sits in the sidebar)</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="screens">
+  <div class="in">
+    <h2>What the operator sees</h2>
+
+    <div class="shot">
+      <figure>
+        <img src="image.png" width="1600" height="637" alt="Vehicles list with status badges and an empty detail panel.">
+        <figcaption>Vehicles module: the list on the left, the detail panel on the right.</figcaption>
+      </figure>
+      <div>
+        <h3>Vehicle list</h3>
+        <dl>
+          <dt>Vehicle number</dt>
+          <dd>European Vehicle Numbers such as 91 80 6 192 114-7: 91 marks an electric locomotive and 80 is Germany. The 192/193 series are Siemens Vectron locomotives.</dd>
+          <dt>Status badge</dt>
+          <dd><span class="badge" style="background:#2fb36b"></span>OK and online &nbsp; <span class="badge" style="background:#e5383b"></span>alert needing attention &nbsp; <span class="badge" style="background:#8a8fa8"></span>offline</dd>
+          <dt>Small icons on each row</dt>
+          <dd>Quick indicators of the locomotive's condition, such as engine, battery and pantograph.</dd>
+          <dt>Search, Refresh and entry count</dt>
+          <dd>Filtering runs through NgRx selectors. Refresh dispatches a reload action as a fallback; live changes arrive over WebSocket anyway.</dd>
+          <dt>Empty state</dt>
+          <dd>“No vehicle selected” guides the operator until a row is clicked.</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="shot">
+      <figure>
+        <img src="image1.jpeg" width="1600" height="613" alt="Remote start dialog over the vehicle detail view, showing current mode, last data update, last active grid, last pantograph, last start traction and a traction type selector with Cancel and Start buttons.">
+        <figcaption>Vehicle detail with the Remote start dialog open. Behind it: the detail tabs, the Remote start card and the Notes panel.</figcaption>
+      </figure>
+      <div>
+        <h3>Remote start dialog</h3>
+        <p>Before a command reaches a real train, the dialog shows the locomotive's last known context so the operator decides on facts, not guesses.</p>
+        <div class="wrap">
+        <table class="stack">
+          <thead><tr><th>Field</th><th>Example</th><th>Why it matters</th></tr></thead>
+          <tbody>
+            <tr><td>Current mode</td><td>In Operation</td><td>The state the command starts from</td></tr>
+            <tr><td>Last data update</td><td>2025-12-05 11:40 UTC</td><td>Warns the operator about stale data</td></tr>
+            <tr><td>Last active grid</td><td>DE; AC 15kV, 16⅔Hz</td><td>The German railway power supply it last ran on</td></tr>
+            <tr><td>Last pantograph</td><td>1950mm, position 1</td><td>Which current collector was last raised</td></tr>
+            <tr><td>Last start traction</td><td>Electric</td><td>How it was started last time</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p style="margin-top:14px">The operator must choose a <b>traction type</b> (electric or diesel) before pressing Start. The Notes panel behind the dialog uses a reactive form with a required note type and a 500-character limit.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="remote">
+  <div class="in">
+    <h2>Remote start and stop: a live, step-by-step command</h2>
+    <p>Remote stop follows the same flow. The teal steps are driven by live WebSocket events rather than polling.</p>
+    <div class="steps">
+      <div><b>Select vehicle</b><span>Click a locomotive in the list; its detail view opens.</span></div>
+      <div><b>Open dialog</b><span>Press Remote start; the dialog shows the last known context.</span></div>
+      <div><b>Choose traction</b><span>Pick electric or diesel and any other required details.</span></div>
+      <div><b>Send command</b><span>Start dispatches an action; an effect calls the REST API.</span></div>
+      <div class="ws"><b>Live progress</b><span>WebSocket events update each step of the command in the store.</span></div>
+      <div class="ws"><b>Result</b><span>Success or failure is shown; unexpected or out-of-order states are handled safely.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="architecture">
+  <div class="in">
+    <h2>Layered architecture: UI never talks to the store directly</h2>
+    <p>Components only see a facade. The facade hides NgRx, effects own every side effect, and two transports feed the same store: REST for requests and WebSocket for live events.</p>
+    <figure>
+      <div class="wrap">
+      <svg class="arch" viewBox="0 0 760 700" role="img" aria-label="Architecture: feature and shared components call a facade layer, which dispatches actions to NgRx and reads state back through selectors. Effects call REST APIs and receive WebSocket events from the backend, then dispatch result actions that reducers apply to the store.">
+        <defs>
+          <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker>
+          <marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#00a6a0"/></marker>
+        </defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="20" y="20" width="720" height="96" rx="10" opacity=".5"/>
+          <rect x="40" y="52" width="330" height="50" rx="8"/>
+          <rect x="390" y="52" width="330" height="50" rx="8"/>
+          <rect x="20" y="170" width="720" height="56" rx="10"/>
+          <rect x="20" y="280" width="720" height="200" rx="10" opacity=".5"/>
+          <rect x="40" y="322" width="150" height="48" rx="8"/>
+          <rect x="220" y="322" width="150" height="48" rx="8"/>
+          <rect x="400" y="322" width="150" height="48" rx="8"/>
+          <rect x="580" y="322" width="140" height="48" rx="8"/>
+          <rect x="40" y="414" width="680" height="48" rx="8"/>
+          <rect x="40" y="536" width="320" height="54" rx="8"/>
+          <rect x="400" y="536" width="320" height="54" rx="8" stroke="#00a6a0" stroke-width="2.5"/>
+          <rect x="20" y="636" width="720" height="48" rx="10"/>
+        </g>
+        <g fill="currentColor" font-size="13" text-anchor="middle">
+          <text x="380" y="40" font-weight="700" font-size="14">UI layer</text>
+          <text x="205" y="74" font-weight="600">Feature components</text>
+          <text x="205" y="92" font-size="12" opacity=".75">Home · Vehicles · Administration</text>
+          <text x="555" y="74" font-weight="600">Shared components</text>
+          <text x="555" y="92" font-size="12" opacity=".75">list rows · status badges · dialogs</text>
+          <text x="380" y="195" font-weight="700" font-size="14">Facade layer</text>
+          <text x="380" y="214" font-size="12" opacity=".75">one facade per feature: methods in, observables out</text>
+          <text x="380" y="304" font-weight="700" font-size="14">NgRx state</text>
+          <text x="115" y="351" font-weight="600">Actions</text>
+          <text x="295" y="351" font-weight="600">Reducers</text>
+          <text x="475" y="351" font-weight="600">Store</text>
+          <text x="650" y="351" font-weight="600">Selectors</text>
+          <text x="380" y="443" font-weight="600">Effects: every side effect lives here</text>
+          <text x="200" y="560" font-weight="600">REST services (HTTP)</text>
+          <text x="200" y="578" font-size="12" opacity=".75">vehicles · details · login · send command</text>
+          <text x="560" y="560" font-weight="600" fill="#00a6a0">WebSocket service</text>
+          <text x="560" y="578" font-size="12" opacity=".75">live status · command progress</text>
+          <text x="380" y="665" font-weight="600">Backend services</text>
+        </g>
+        <g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#a)">
+          <line x1="260" y1="116" x2="260" y2="166"/>
+          <line x1="500" y1="170" x2="500" y2="120"/>
+          <line x1="260" y1="226" x2="260" y2="276"/>
+          <line x1="500" y1="280" x2="500" y2="230"/>
+          <line x1="190" y1="346" x2="216" y2="346"/>
+          <line x1="370" y1="346" x2="396" y2="346"/>
+          <line x1="550" y1="346" x2="576" y2="346"/>
+          <line x1="115" y1="370" x2="115" y2="410"/>
+          <line x1="560" y1="414" x2="320" y2="374"/>
+          <line x1="200" y1="462" x2="200" y2="532"/>
+          <line x1="200" y1="590" x2="200" y2="632"/>
+        </g>
+        <g stroke="#00a6a0" stroke-width="2.5" fill="none" marker-end="url(#t)">
+          <line x1="560" y1="636" x2="560" y2="594"/>
+          <line x1="560" y1="536" x2="560" y2="466"/>
+        </g>
+        <g fill="currentColor" font-size="12" opacity=".85">
+          <text x="268" y="146">method call</text>
+          <text x="508" y="146">observables</text>
+          <text x="268" y="256">dispatch(action)</text>
+          <text x="508" y="256">select(selector)</text>
+          <text x="123" y="395">triggers</text>
+          <text x="440" y="388">success / failure actions</text>
+          <text x="208" y="502">HTTP request</text>
+          <text x="208" y="617">response</text>
+        </g>
+        <g fill="#00a6a0" font-size="12" font-weight="600">
+          <text x="568" y="619">server push</text>
+          <text x="568" y="505">live events</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>Requests go down through the facade, actions and effects to REST; live updates come up from the backend over WebSocket (teal) into effects, then reducers and the store, and back to the UI through selectors.</figcaption>
+    </figure>
+
+    <div class="mods" style="margin-top:32px">
+      <div class="mod"><h3>UI layer</h3><p>Feature components render and react; shared components keep the look consistent. No business logic here.</p></div>
+      <div class="mod"><h3>Facade</h3><p>A small service per feature, such as load vehicles or send remote start. Components depend on it, not on NgRx, so state logic can change without touching UI.</p></div>
+      <div class="mod"><h3>NgRx</h3><p>Actions say what happened, reducers update state as pure functions, selectors derive views like “online vehicles”, and effects handle API calls and WebSocket messages.</p></div>
+      <div class="mod"><h3>Transports</h3><p>REST for request and response data; WebSocket so status changes and command progress appear instantly without polling.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="decisions">
+  <div class="in">
+    <h2>Engineering decisions and why</h2>
+    <div class="wrap">
+    <table class="stack">
+      <thead><tr><th>Decision</th><th>Reason</th></tr></thead>
+      <tbody>
+        <tr><td>NgRx as the single source of truth</td><td>Real-time data is shared across many screens; central state keeps it consistent and makes business logic unit-testable.</td></tr>
+        <tr><td>Facade layer</td><td>Decouples components from state management and keeps them simple.</td></tr>
+        <tr><td>Standalone, feature-based structure</td><td>Each feature is self-contained, so new features and more developers scale without tangling.</td></tr>
+        <tr><td>Shared component library</td><td>Consistent UI and faster delivery of new screens.</td></tr>
+        <tr><td>WebSocket for live events</td><td>Near real-time fleet and command updates without polling load.</td></tr>
+        <tr><td>Defensive command state handling</td><td>Remote commands affect real trains; out-of-order or unexpected states must never break the UI or mislead the operator.</td></tr>
+        <tr><td>Context shown before every command</td><td>Mode, grid, pantograph and data freshness are visible, and traction type is required, so mistakes are less likely.</td></tr>
+        <tr><td>Configurable map provider</td><td>OpenStreetMap or Google Maps, chosen by configuration rather than code changes.</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section class="band pitch" id="pitch">
+  <div class="in">
+    <h2>The 30-second version</h2>
+    <blockquote>“I worked on Vector Remote Connect for Siemens, an Angular portal where rail operators monitor locomotives in real time and control them remotely. It has a Home module with a vehicle list and map, and a Vehicles module with each locomotive's status, consumables, location and configuration. The key feature is remote start and stop: the operator reviews the vehicle's last known context, chooses electric or diesel traction, and sees live step-by-step progress over WebSocket. I built it with standalone components, a facade layer and NgRx, so real-time data stays consistent across the whole app.”</blockquote>
+    <p class="note">Icon meanings on vehicle rows and the exact command step names are inferred from the screenshots and README.</p>
+  </div>
+</section>
+
+</body>
+</html>
